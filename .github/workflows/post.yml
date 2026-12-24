@@ -1,0 +1,30 @@
+# The posting timer of the game's own accounts. This file lives in the public repo mountaineer-poster as
+# .github/workflows/post.yml; the source is runner/post.yml in the private repo. Videos, texts and full logs stay private.
+name: post
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: post
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: anglerequip/mountaineer-posts
+          ssh-key: ${{ secrets.POSTS_DEPLOY_KEY }}
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r requirements.txt
+      - name: post
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+        run: bash runner/tick.sh
